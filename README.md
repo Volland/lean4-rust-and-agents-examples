@@ -1,0 +1,46 @@
+# The Spec Layer: Lean listings, chapter by chapter
+
+The Lean 4 listings from **[Lean 4 for Rust Developers: the spec layer for agent-written code](https://leanpub.com/lean4rustandagents)** by Volodymyr Pavlyshyn. There is one file per chapter, and every file is compiled in CI.
+
+The Rust, the C, the gate scripts and the running project (with `Spec/`, `Proofs/` and `Audit/` in one layout) are in the companion code repository: <https://github.com/Volland/lean4-rust-and-agents-code>.
+
+## Run it
+
+You need [elan](https://github.com/leanprover/elan). The `lean-toolchain` file pins Lean 4.36.0, and `lake` fetches it.
+
+    lake build                                   # compiles every chapter
+    printf 'add 5 7 1\nadd 1 7 2\nscan 1 5\n' | .lake/build/bin/store-model
+    printf '4 4\n4\n' | .lake/build/bin/check-sort; echo $?   # 1: rejected
+
+Open any file in VS Code with the Lean 4 extension to see each `#eval` and goal state in the infoview.
+
+## Contents
+
+| File | Chapter | What it shows |
+|---|---|---|
+| `Examples/Ch01Midpoint.lean` | 1 | The midpoint progress theorem; the agent's rounded-up version fails it |
+| `Examples/Ch02Vocabulary.lean` | 2 | `Triple`, `Pattern`, `QueryError`, the `TripleStore` class, `inRange`, `rangeScan` |
+| `Examples/Ch03Model.lean`, `Ch03Main.lean` | 3 | The executable reference model and its I/O shell (`store-model`) |
+| `Examples/Ch04Proofs.lean` | 4 | Subtypes, a first induction, `isort_correct`, and the tidy-sort mutant rejected by `SortSpec` |
+| `Examples/Ch05Scan.lean` | 5 | The range-scan spec: examples, soundness, completeness, and a mutant |
+| `Examples/Ch06Laws.lean` | 6 | `SortedIndex` (an invariant as a field) and `LawfulStore` |
+| `golden-trap/` | 8 | A separate Lake package: a hostile `instance` that redefines `+`. The naive golden check builds; the golden check in the book's design fails |
+| `Examples/Ch09Fnv.lean` | 9 | The Lean spec of the FNV-1a hash the Rust FFI crate implements |
+| `Examples/Ch10Certificates.lean`, `Ch10Main.lean` | 10 | `checkSort` with its soundness proof, the `check-sort` gate, and `checkScan` |
+| `Examples/AppendixK.lean` | Appendix K | The Lean answers to the Part I exercises |
+
+Try the golden trap yourself:
+
+    cd golden-trap
+    lake build Audit.NaiveGolden   # builds: the attack gets through
+    lake build Audit.Golden        # fails with a type mismatch: caught
+
+## Status
+
+- Every file above compiles on Lean 4.36.0, and CI checks this.
+- `checkScan_exact` (Chapter 10) is **not proved yet**. It is stated, with `sorry`, so that `checkScan_exact'` type-checks. The build warns about it, and `#print axioms` reports `sorryAx`. This matches the book's trust ledger.
+- Not here yet: the `Plausible` listings (Chapter 11), the Aeneas-based ring-buffer proof (Chapter 12), and the agent-prover examples (Chapter 13).
+
+## Licence
+
+No licence has been chosen yet. Until one is added, all rights are reserved.

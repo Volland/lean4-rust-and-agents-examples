@@ -1,0 +1,9 @@
+name = "golden-trap"
+[[lean_lib]]
+name = "Spec"
+[[lean_lib]]
+name = "Proofs"
+[[lean_lib]]
+name = "Audit"
+[[lean_lib]]
+name = "Impl"

@@ -1,0 +1,35 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan (Lean toolchain from lean-toolchain)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build every chapter's listings
+        run: lake build
+
+      - name: Chapter 3 model reproduces the protocol table
+        run: |
+          out=$(printf 'add 5 7 1\nadd 1 7 2\nscan 1 5\nscan 2 4\nscan 5 1\nadd x 1 2\n' | .lake/build/bin/store-model)
+          expected=$(printf 'ok\nok\n5:7:1 1:7:2\n\nerror: empty range\nerror: bad number')
+          test "$out" = "$expected"
+
+      - name: Chapter 10 sort certificate accepts a sort and rejects the tidy sort
+        run: |
+          printf '3 1 2\n1 2 3\n' | .lake/build/bin/check-sort
+          if printf '4 4\n4\n' | .lake/build/bin/check-sort; then exit 1; fi
+
+      - name: Chapter 8 golden trap (naive check passes, golden check must fail)
+        working-directory: golden-trap
+        run: |
+          lake build Audit.NaiveGolden
+          if lake build Audit.Golden; then
+            echo "the golden check accepted the redefined +"; exit 1
+          fi
