@@ -39,7 +39,7 @@ Try the golden trap yourself:
 ## Status
 
 - Every file above compiles on Lean 4.36.0, and CI checks this.
-- There is no `sorry` anywhere. `isort_correct`, `checkSort_sound`, `checkScan_exact` and `fastScan_refines` depend only on Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`). Each file runs `#print axioms` to show it.
+- There is no `sorry` anywhere. `isort_correct`, `checkSort_sound`, `checkScan_exact` and `fastScan_refines` depend only on Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`). The files run `#print axioms` on the main theorems to show it.
 - Not here yet: the `Plausible` listings (Chapter 11), the Aeneas-based ring-buffer proof (Chapter 12), and the agent-prover examples (Chapter 13).
 
 ## Licence
