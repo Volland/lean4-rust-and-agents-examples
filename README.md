@@ -40,7 +40,9 @@ Try the golden trap yourself:
 
 - Every file above compiles on Lean 4.36.0, and CI checks this.
 - There is no `sorry` anywhere. `isort_correct`, `checkSort_sound`, `checkScan_exact` and `fastScan_refines` depend only on Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`). The files run `#print axioms` on the main theorems to show it.
-- Not here yet: the `Plausible` listings (Chapter 11), the Aeneas-based ring-buffer proof (Chapter 12), and the agent-prover examples (Chapter 13).
+- `Examples/Ch06Slice.lean` (Chapter 6): the pure core of a concurrent write buffer, with `step_conserves` and `put_logs_first` proved.
+- `Examples/Ch12Ring.lean` (Chapter 12): a hand-written, Aeneas-style model of `store/src/ring.rs` with `push_spec`, `push_full` and `pop_spec` fully proved, and `pop_masked_not_fifo`. Not Charon and Aeneas output; the file header lists the differences.
+- Not here yet: the `Plausible` listings (Chapter 11, which need the `plausible` package) and the agent-prover examples (Chapter 13).
 
 ## Licence
 

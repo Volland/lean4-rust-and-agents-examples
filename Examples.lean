@@ -5,6 +5,8 @@ import Examples.Ch04Proofs
 import Examples.Ch05Scan
 import Examples.Ch06Laws
 import Examples.Ch06Refinement
+import Examples.Ch06Slice
 import Examples.Ch09Fnv
 import Examples.Ch10Certificates
+import Examples.Ch12Ring
 import Examples.AppendixK
