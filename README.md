@@ -24,9 +24,10 @@ Open any file in VS Code with the Lean 4 extension to see each `#eval` and goal 
 | `Examples/Ch04Proofs.lean` | 4 | Subtypes, a first induction, `isort_correct`, and the tidy-sort mutant rejected by `SortSpec` |
 | `Examples/Ch05Scan.lean` | 5 | The range-scan spec: examples, soundness, completeness, and a mutant |
 | `Examples/Ch06Laws.lean` | 6 | `SortedIndex` (an invariant as a field) and `LawfulStore` |
+| `Examples/Ch06Refinement.lean` | 6 | `fastScan`, a binary-search scan over a `SortedIndex`, and the proof `fastScan_refines` that it returns what the spec's `scan` returns |
 | `golden-trap/` | 8 | A separate Lake package: a hostile `instance` that redefines `+`. The naive golden check builds; the golden check in the book's design fails |
 | `Examples/Ch09Fnv.lean` | 9 | The Lean spec of the FNV-1a hash the Rust FFI crate implements |
-| `Examples/Ch10Certificates.lean`, `Ch10Main.lean` | 10 | `checkSort` with its soundness proof, the `check-sort` gate, and `checkScan` |
+| `Examples/Ch10Certificates.lean`, `Ch10Main.lean` | 10 | `checkSort` and `checkScan` with their soundness proofs, and the `check-sort` gate |
 | `Examples/AppendixK.lean` | Appendix K | The Lean answers to the Part I exercises |
 
 Try the golden trap yourself:
@@ -38,9 +39,9 @@ Try the golden trap yourself:
 ## Status
 
 - Every file above compiles on Lean 4.36.0, and CI checks this.
-- `checkScan_exact` (Chapter 10) is **not proved yet**. It is stated, with `sorry`, so that `checkScan_exact'` type-checks. The build warns about it, and `#print axioms` reports `sorryAx`. This matches the book's trust ledger.
+- There is no `sorry` anywhere. `isort_correct`, `checkSort_sound`, `checkScan_exact` and `fastScan_refines` depend only on Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`). Each file runs `#print axioms` to show it.
 - Not here yet: the `Plausible` listings (Chapter 11), the Aeneas-based ring-buffer proof (Chapter 12), and the agent-prover examples (Chapter 13).
 
 ## Licence
 
-No licence has been chosen yet. Until one is added, all rights are reserved.
+MIT. See `LICENSE`. The code is MIT-licensed; the book's text is not.
