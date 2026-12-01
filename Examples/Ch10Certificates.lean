@@ -25,9 +25,35 @@ theorem checkSort_sound {inp out : List Nat}
     out.Pairwise (· ≤ ·) ∧ out.Perm inp := by
   simpa [checkSort] using h
 
--- words: Chapter 3's tokenizer
+/-- Parsing is trusted code: reject anything malformed, never guess.
+    A token is one or more ASCII digits and fits in a `u64`, the engine's
+    domain. (`String.toNat?` alone also accepts `1_0` as 10.) -/
+def parseToken (t : String) : Option Nat :=
+  if !t.isEmpty && t.all Char.isDigit then
+    match t.toNat? with
+    | some n => if n < 2 ^ 64 then some n else none
+    | none => none
+  else none
+
 def parseNats (line : String) : Option (List Nat) :=
-  (words line).mapM String.toNat?
+  if line.isEmpty then some [] else (line.splitOn " ").mapM parseToken
+
+/-- Exactly two LF-terminated lines and nothing after them: truncated,
+    missing or extra data is rejected, so a broken pipe cannot look like
+    an accepted empty sort. -/
+def parseFrame (msg : String) : Option (List Nat × List Nat) :=
+  match msg.splitOn "\n" with
+  | [inp, out, ""] =>
+    match parseNats inp, parseNats out with
+    | some i, some o => some (i, o)
+    | _, _ => none
+  | _ => none
+
+#guard parseFrame "3 1 2\n1 2 3\n" == some ([3, 1, 2], [1, 2, 3])
+#guard parseFrame "" == none                 -- empty stdin
+#guard parseFrame "4 4\n" == none            -- missing output line
+#guard parseFrame "1\n1\nx\n" == none        -- extra data
+#guard parseFrame "1_0\n10\n" == none        -- not a u64 token
 
 /-- Certificate for a range scan over a sorted index:
     the answer is the slice `[start, stop)`. -/
@@ -117,5 +143,85 @@ theorem checkScan_exact' (idx : SortedIndex)
       (start ≤ i ∧ i < stop) ↔
         inRange lo hi idx.arr[i] = true :=
   checkScan_exact idx.sorted hc
+
+/-! ## Exact relative to the index is not exact relative to the store
+
+`checkScan_exact` is about the index. The store's answer is
+`store.filter (inRange lo hi)`. The two agree only if the index represents
+the store snapshot: here, if it is a permutation of it. -/
+
+/-- A slice `[start, stop)` that holds exactly the entries satisfying `p`
+    *is* `l.filter p`, in order. -/
+theorem slice_eq_filter {α} (p : α → Bool) :
+    ∀ (l : List α) (start stop : Nat), start ≤ stop → stop ≤ l.length →
+      (∀ (i : Nat) (hi : i < l.length), (start ≤ i ∧ i < stop) ↔ p l[i] = true) →
+      (l.drop start).take (stop - start) = l.filter p
+  | [], _, _, _, _, _ => by simp
+  | a :: t, start, stop, hst, hsz, h => by
+    have h0 := h 0 (by simp)
+    have tail : ∀ s k, s ≤ k → k ≤ t.length →
+        (∀ i (hi : i < t.length), (s ≤ i ∧ i < k) ↔ p t[i] = true) →
+        (t.drop s).take (k - s) = t.filter p :=
+      fun s k => slice_eq_filter p t s k
+    cases start with
+    | zero =>
+      cases stop with
+      | zero =>
+        have hp : p a = false := by simpa using h0
+        have := tail 0 0 (by omega) (by omega) (fun i hi => by
+          have := h (i + 1) (by simp; omega); simpa using this)
+        simp [hp, ← this]
+      | succ k =>
+        have hp : p a = true := by simpa using h0
+        have := tail 0 k (by omega) (by simp at hsz; omega) (fun i hi => by
+          have := h (i + 1) (by simp; omega); simp at this ⊢; omega)
+        simp [hp, ← this]
+    | succ s =>
+      cases stop with
+      | zero => omega
+      | succ k =>
+        have hp : p a = false := by simpa using h0
+        have := tail s k (by omega) (by simp at hsz; omega) (fun i hi => by
+          have := h (i + 1) (by simp; omega); simp at this ⊢; omega)
+        simp [hp, ← this]
+
+/-- **The store-level guarantee.** If the index is sorted *and* is a
+    permutation of the store snapshot, an accepted certificate's slice is
+    exactly the store's answer (as a multiset; in index order). -/
+theorem checkScan_store {idx : Array Triple} {store : List Triple}
+    {lo hi start stop : Nat}
+    (hs : idx.toList.Pairwise (fun a b => a.s ≤ b.s))
+    (hrep : idx.toList.Perm store)
+    (hc : checkScan idx lo hi start stop = true) :
+    ((idx.toList.drop start).take (stop - start)).Perm
+      (store.filter (inRange lo hi)) := by
+  have hex := checkScan_exact hs hc
+  have hb : start ≤ stop ∧ stop ≤ idx.size := by
+    simp only [checkScan, Bool.and_eq_true, decide_eq_true_eq] at hc
+    exact ⟨hc.1.1.1.1, hc.1.1.1.2⟩
+  rw [slice_eq_filter (inRange lo hi) idx.toList start stop hb.1
+        (by simpa using hb.2)
+        (fun i hi => by simpa using hex i (by simpa using hi))]
+  exact hrep.filter _
+
+#print axioms checkScan_store   -- [propext, Classical.choice, Quot.sound]
+
+/-- The store snapshot: five triples. -/
+def snapshot : List Triple :=
+  [⟨1,0,0⟩, ⟨3,0,0⟩, ⟨3,0,1⟩, ⟨5,0,0⟩, ⟨8,0,0⟩]
+
+/-- A sorted index that lost one triple (a missed insert, a bad merge). -/
+def incomplete : Array Triple :=
+  #[⟨1,0,0⟩, ⟨3,0,0⟩, ⟨5,0,0⟩, ⟨8,0,0⟩]
+
+#eval checkScan incomplete 3 5 1 3                  -- true: accepted
+#eval (snapshot.filter (inRange 3 5)).length        -- 3, the slice has 2
+
+/-- Sorted: so `checkScan_exact` applies and its conclusion is true ... -/
+example : incomplete.toList.Pairwise (fun a b => a.s ≤ b.s) := by decide
+example : checkScan incomplete 3 5 1 3 = true := by decide
+/-- ... and the answer is still wrong for the store. -/
+example : ¬ ((incomplete.toList.drop 1).take (3 - 1)).Perm
+    (snapshot.filter (inRange 3 5)) := by decide
 
 end Spec

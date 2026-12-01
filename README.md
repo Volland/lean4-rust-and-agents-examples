@@ -25,10 +25,9 @@ Open any file in VS Code with the Lean 4 extension to see each `#eval` and goal 
 | `Examples/Ch05Scan.lean` | 5 | The range-scan spec: examples, soundness, completeness, and a mutant |
 | `Examples/Ch06Laws.lean` | 6 | `SortedIndex` (an invariant as a field) and `LawfulStore` |
 | `Examples/Ch06Refinement.lean` | 6 | `fastScan`, a binary-search scan over a `SortedIndex`, and the proof `fastScan_refines` that it returns what the spec's `scan` returns |
-| `aeneas-ring/` | 12 | A separate Lake package: the real Charon and Aeneas translation of `store/src/ring.rs` (unedited) and the same four theorems proved against it with `step*`. Pins the tool commits; depends on the Aeneas Lean library and Mathlib. See its README to regenerate |
 | `golden-trap/` | 8 | A separate Lake package: a hostile `instance` that redefines `+`. The naive golden check builds; the golden check in the book's design fails |
 | `Examples/Ch09Fnv.lean` | 9 | The Lean spec of the FNV-1a hash the Rust FFI crate implements |
-| `Examples/Ch10Certificates.lean`, `Ch10Main.lean` | 10 | `checkSort` and `checkScan` with their soundness proofs, and the `check-sort` gate |
+| `Examples/Ch10Certificates.lean`, `Ch10Main.lean` | 10 | `checkSort` and `checkScan` with their soundness proofs; `checkScan_store`, the store-level guarantee, and a sorted-but-incomplete index that the local checker accepts; the strict `check-sort` gate (rejects empty, truncated and extra input) |
 | `Examples/AppendixK.lean` | Appendix K | The Lean answers to the Part I exercises |
 
 Try the golden trap yourself:
@@ -40,9 +39,9 @@ Try the golden trap yourself:
 ## Status
 
 - Every file above compiles on Lean 4.36.0, and CI checks this.
-- There is no `sorry` anywhere. `isort_correct`, `checkSort_sound`, `checkScan_exact` and `fastScan_refines` depend only on Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`). The files run `#print axioms` on the main theorems to show it.
+- There is no `sorry` anywhere. `isort_correct`, `checkSort_sound`, `checkScan_exact`, `checkScan_store` and `fastScan_refines` depend only on Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`). The files run `#print axioms` on the main theorems to show it.
 - `Examples/Ch06Slice.lean` (Chapter 6): the pure core of a concurrent write buffer, with `step_conserves` and `put_logs_first` proved.
-- `Examples/Ch12Ring.lean` (Chapter 12): a hand-written, Aeneas-style model of `store/src/ring.rs` with `push_spec`, `push_full` and `pop_spec` fully proved, and `pop_masked_not_fifo`. It needs nothing but Lean. The same theorems are proved against the real Charon and Aeneas output in `aeneas-ring/`.
+- `Examples/Ch12Ring.lean` (Chapter 12): a hand-written, Aeneas-style model of `store/src/ring.rs` with `push_spec`, `push_full` and `pop_spec` fully proved, and `pop_masked_not_fifo`. It needs nothing but Lean. The same theorems, plus the Chapter 1 midpoint, are proved against the real Charon and Aeneas output in the companion code repository's `verified/` package, next to the Rust they are about. That is where gate G4 regenerates the translation and checks the proofs are still about the current Rust; it used to live here as `aeneas-ring/`, where nothing could notice the Rust changing.
 - Not here yet: the `Plausible` listings (Chapter 11, which need the `plausible` package) and the agent-prover examples (Chapter 13).
 
 ## Licence
